@@ -8,7 +8,10 @@ plugins {
 android {
     namespace = "com.example.navalbiz_tracker"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    
+    // FIX: Overriding the default NDK version to the highest required version (27.0.12077973) 
+    // This resolves the NDK version mismatch reported in the logs.
+    ndkVersion = "27.0.12077973" 
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

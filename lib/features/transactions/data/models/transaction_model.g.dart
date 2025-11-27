@@ -8,7 +8,7 @@ part of 'transaction_model.dart';
 
 class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
   @override
-  final int typeId = 0;
+  final int typeId = 2;
 
   @override
   TransactionModel read(BinaryReader reader) {
@@ -24,13 +24,14 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       type: fields[4] as String,
       productId: fields[5] as String?,
       quantity: fields[6] as int?,
+      category: fields[7] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, TransactionModel obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +45,9 @@ class TransactionModelAdapter extends TypeAdapter<TransactionModel> {
       ..writeByte(5)
       ..write(obj.productId)
       ..writeByte(6)
-      ..write(obj.quantity);
+      ..write(obj.quantity)
+      ..writeByte(7)
+      ..write(obj.category);
   }
 
   @override

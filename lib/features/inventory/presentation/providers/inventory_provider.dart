@@ -1,14 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:state_notifier/state_notifier.dart';
 import 'package:hive/hive.dart';
 import '../../data/models/product_model.dart';
 import '../../data/datasources/inventory_local_datasource.dart';
 import '../../data/repositories/inventory_repository_impl.dart';
 
-// 1. Dependency Injection (Remains the same)
-final inventoryLocalDataSourceProvider = Provider<InventoryLocalDataSource>((
-  ref,
-) {
+// 1. Dependency Injection
+final inventoryLocalDataSourceProvider =
+    Provider<InventoryLocalDataSource>((ref) {
   final box = Hive.box<ProductModel>('inventoryBox');
   return InventoryLocalDataSourceImpl(box);
 });
@@ -18,7 +16,7 @@ final inventoryRepositoryProvider = Provider<InventoryRepositoryImpl>((ref) {
   return InventoryRepositoryImpl(dataSource);
 });
 
-// 2. StateNotifier (Remains the same, but now called by TransactionNotifier)
+// 2. StateNotifier
 class InventoryNotifier extends StateNotifier<List<ProductModel>> {
   final InventoryRepositoryImpl repository;
 
@@ -45,11 +43,38 @@ class InventoryNotifier extends StateNotifier<List<ProductModel>> {
     final result = await repository.updateProduct(product);
     result.fold((failure) => null, (_) => loadProducts());
   }
+
+  // --- UPDATED STOCK LOGIC (THE FIX) ---
+  Future<void> updateStock(String productId, int qtyChange, String type) async {
+    // 1. Find the product
+    final index = state.indexWhere((p) => p.id == productId);
+    if (index == -1) throw Exception("Product not found");
+
+    final oldProduct = state[index];
+    int newStock = oldProduct.stockQuantity;
+
+    // 2. Calculate based on Transaction Type
+    if (type == 'income') {
+      // SELLING: Stocks DECREASE (-)
+      if (oldProduct.stockQuantity < qtyChange) {
+        throw Exception(
+            "Not enough stock! Available: ${oldProduct.stockQuantity}");
+      }
+      newStock -= qtyChange;
+    } else if (type == 'expense') {
+      // BUYING / RESTOCKING: Stocks INCREASE (+)
+      newStock += qtyChange;
+    }
+
+    // 3. Save Update
+    final updatedProduct = oldProduct.copyWith(stockQuantity: newStock);
+    await updateProduct(updatedProduct);
+  }
 }
 
-// 3. Provider (Remains the same)
+// 3. Provider
 final inventoryProvider =
     StateNotifierProvider<InventoryNotifier, List<ProductModel>>((ref) {
-      final repository = ref.watch(inventoryRepositoryProvider);
-      return InventoryNotifier(repository);
-    });
+  final repository = ref.watch(inventoryRepositoryProvider);
+  return InventoryNotifier(repository);
+});
